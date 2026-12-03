@@ -20,6 +20,20 @@ kubeconform \
   manifests.yaml
 ```
 
+Kubeconform checks manifests against JSON Schema constraints. The Kubernetes API
+server separately evaluates [CEL validation rules][cel] in
+`x-kubernetes-validations`. For example, strict kubeconform validation can pass a
+`VolumeSnapshot` with both `spec.source.persistentVolumeClaimName` and
+`spec.source.volumeSnapshotContentName` set, even though the
+[exported CEL rule](snapshot.storage.k8s.io/volumesnapshot_v1.json#L43) requires
+exactly one of those fields.
+
+To exercise CEL rules through admission validation, run
+`kubectl apply --dry-run=server -f manifests.yaml` against a cluster with the
+corresponding CRDs installed.
+
+[cel]: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#validation-rules
+
 ## Refresh
 
 ```sh
