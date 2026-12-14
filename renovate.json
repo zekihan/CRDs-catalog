@@ -2,5 +2,13 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "local>zekihan/renovate-config"
+  ],
+  "packageRules": [
+    {
+      "description": "rpds-py switched from 0.x to CalVer; allow the jump past the default maxMajorIncrement",
+      "matchDatasources": ["pypi"],
+      "matchPackageNames": ["rpds-py"],
+      "maxMajorIncrement": 0
+    }
   ]
 }
