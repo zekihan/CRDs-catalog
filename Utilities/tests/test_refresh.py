@@ -218,6 +218,11 @@ class RefreshTests(unittest.TestCase):
     def test_switch_failure_restores_existing_catalog(self):
         self.assert_publish_preserves_existing_catalog("switch")
 
+    def test_interrupt_after_rename_restores_existing_catalog(self):
+        for move in ("backup", "replacement"):
+            with self.subTest(move=move):
+                self.assert_publish_preserves_existing_catalog(move)
+
     def assert_publish_preserves_existing_catalog(self, failure):
         with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as work:
             root = Path(directory)
@@ -236,7 +241,12 @@ class RefreshTests(unittest.TestCase):
                 crd("new.example", "Widget", ["v1"]),
             ]}, Path(work))
             copytree, rename = shutil.copytree, Path.rename
-            error = OSError(errno.ENOSPC, f"injected {failure} failure")
+            interrupt_at = {
+                "backup": root / ".crds-refresh/originals/current.example",
+                "replacement": root / "new.example",
+            }.get(failure)
+            error = (KeyboardInterrupt() if interrupt_at else
+                     OSError(errno.ENOSPC, f"injected {failure} failure"))
 
             def copy_group(source, destination):
                 copytree(source, destination)
@@ -249,15 +259,19 @@ class RefreshTests(unittest.TestCase):
                                      (tree / "current.example/widget_v1.json").read_bytes())
                     with self.assertRaisesRegex(RuntimeError, "Refresh workspace already exists"):
                         refresh.publish(tree, root)
+                    if failure == "switch":
+                        raise error
+                moved = rename(source, destination)
+                if destination == interrupt_at:
                     raise error
-                return rename(source, destination)
+                return moved
 
             if failure == "staging":
                 inject_failure = patch.object(shutil, "copytree", side_effect=copy_group)
             else:
                 inject_failure = patch.object(Path, "rename", autospec=True,
                                               side_effect=switch_group)
-            with inject_failure, self.assertRaises(OSError) as raised:
+            with inject_failure, self.assertRaises(type(error)) as raised:
                 refresh.publish(tree, root)
             self.assertIs(raised.exception, error)
             self.assertEqual({str(path.relative_to(root)): path.read_bytes()

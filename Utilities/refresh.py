@@ -120,19 +120,22 @@ def publish(tree, root):
         undo = []
         cleanup = False
         try:
+            # A rename can take effect before Python delivers an interrupt.
             for directory in sorted(existing):
                 backup = originals / directory.name
-                directory.rename(backup)
                 undo.append((backup, directory))
+                directory.rename(backup)
             for directory in replacements:
                 replacement = staged / directory.name
                 destination = root / directory.name
-                replacement.rename(destination)
                 undo.append((destination, replacement))
+                replacement.rename(destination)
         except BaseException as error:
             failures = []
             for source, destination in reversed(undo):
                 try:
+                    if not source.exists() and destination.is_dir():
+                        continue
                     source.rename(destination)
                 except OSError as failure:
                     failures.append(str(failure))
