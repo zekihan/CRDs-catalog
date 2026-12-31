@@ -42,6 +42,20 @@ class CatalogTests(unittest.TestCase):
                 # Patterns use RE2 syntax such as \\pZ, which Python's format checker rejects.
                 META.validate(json.loads(path.read_text()))
 
+    def test_gateway_named_addresses(self):
+        address = {"type": "NamedAddress", "value": "shared-gateway"}
+        for version in ("v1", "v1beta1"):
+            path = ROOT / "gateway.networking.k8s.io" / f"gateway_{version}.json"
+            schema = json.loads(path.read_text())
+            for section in ("spec", "status"):
+                with self.subTest(version=version, section=section):
+                    addresses = schema["properties"][section]["properties"]["addresses"]
+                    validator = jsonschema.Draft4Validator(addresses)
+                    validator.validate([address])
+                    self.assertFalse(validator.is_valid([{**address, "unknown": True}]))
+                    self.assertFalse(validator.is_valid([{**address, "value": 42}]))
+                    self.assertEqual(validator.is_valid([{"type": "NamedAddress"}]), section == "spec")
+
     def test_published_schemas_enforce_kubernetes_extensions(self):
         def check(schema):
             if schema.get("nullable") is True and "type" in schema:
