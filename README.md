@@ -48,9 +48,11 @@ git diff --stat
 directory whose name contains a dot, so removed CRDs disappear too. Do not keep
 unrelated files in those directories. `--input crds.json` reads a saved
 `kubectl get crds -o json` instead of contacting the cluster; it still replaces
-the catalog directories. An empty snapshot, a missing schema, or a duplicate
-output name stops the export before publication. Publication stages replacements
-on the catalog filesystem and keeps the old directories until the switch succeeds.
+the catalog directories. Use a complete snapshot. The export stops before
+publication if the list is empty or indicates more pages, a CRD lacks versions,
+a served flag is not a boolean, a schema is missing, or output names collide.
+Publication stages replacements on the catalog filesystem and keeps the old
+directories until the switch succeeds.
 If a switch fails, it restores the old directories. If restoration is incomplete,
 the error gives the path to the retained workspace for recovery.
 

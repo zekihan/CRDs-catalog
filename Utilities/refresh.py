@@ -28,17 +28,28 @@ def schema_dirs(root):
 
 
 def expected_schemas(snapshot):
+    metadata = snapshot.get("metadata") or {}
+    if metadata.get("continue") or metadata.get("remainingItemCount"):
+        raise RuntimeError("Incomplete CRD list. Supply a snapshot containing all pages.")
     items = snapshot.get("items", [])
     if not items:
         raise RuntimeError("Cluster returned no CRDs; refusing an empty export.")
     expected, clean = set(), []
     for item in items:
         spec = item["spec"]
-        versions = [version for version in spec["versions"]
-                    if version.get("served") is not False]
+        group, kind = spec["group"], spec["names"]["kind"]
+        declared = spec.get("versions")
+        if not isinstance(declared, list) or not declared:
+            raise RuntimeError(f"Missing CRD versions: {group}/{kind}")
+        versions = []
+        for version in declared:
+            served = version.get("served", True)
+            if served is True:
+                versions.append(version)
+            elif served is not False:
+                raise RuntimeError(f"Invalid served flag: {group}/{kind}/{version['name']}")
         if not versions:
             continue
-        group, kind = spec["group"], spec["names"]["kind"]
         if (not re.fullmatch(r"[a-z0-9.-]+", group) or "." not in group
                 or group in (".", "..")):
             raise RuntimeError(f"Unsafe group: {group}")

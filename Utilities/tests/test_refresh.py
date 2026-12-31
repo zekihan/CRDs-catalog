@@ -305,6 +305,29 @@ class RefreshTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "No served CRD versions"):
             refresh.expected_schemas({"items": [item]})
 
+    def test_rejects_incomplete_crd_lists(self):
+        items = [crd("example.io", "Widget", ["v1"])]
+        for metadata in ({"continue": "next-page"}, {"remainingItemCount": 1}):
+            with self.subTest(metadata=metadata), self.assertRaisesRegex(
+                    RuntimeError, "Incomplete CRD list"):
+                refresh.expected_schemas({"items": items, "metadata": metadata})
+        expected, _ = refresh.expected_schemas({
+            "items": items, "metadata": {"continue": "", "remainingItemCount": 0},
+        })
+        self.assertEqual(expected, {"example.io_widget_v1.json"})
+
+    def test_rejects_invalid_versions_even_with_other_served_crds(self):
+        valid = crd("example.io", "Widget", ["v1"])
+        missing = crd("example.io", "Tool", [])
+        with self.subTest(versions=[]), self.assertRaisesRegex(RuntimeError, "Missing CRD versions"):
+            refresh.expected_schemas({"items": [valid, missing]})
+        for served in ("false", None):
+            invalid = crd("example.io", "Tool", ["v1"])
+            invalid["spec"]["versions"][0]["served"] = served
+            with self.subTest(served=served), self.assertRaisesRegex(
+                    RuntimeError, "Invalid served flag"):
+                refresh.expected_schemas({"items": [valid, invalid]})
+
     def test_rejects_missing_schema_and_duplicate_output_names(self):
         missing = crd("example.io", "Widget", ["v1"])
         del missing["spec"]["versions"][0]["schema"]
