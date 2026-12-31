@@ -53,6 +53,24 @@ class RefreshTests(unittest.TestCase):
             with self.assertRaises(jsonschema.ValidationError):
                 jsonschema.validate({"spec": {"unknown": True}}, converted)
 
+    def test_equivalent_snapshots_produce_identical_files(self):
+        schema = {"type": "object", "properties": {
+            "size": {"type": "integer", "minimum": 1},
+            "modes": {"type": "array", "items": {"type": "string"}, "default": ["z", "a"]},
+        }}
+        items = [crd("example.io", "Widget", ["v2", "v1"], schema),
+                 crd("other.io", "Widget", ["v1"])]
+        reordered = json.loads(json.dumps(items[::-1], sort_keys=True))
+        reordered[1]["spec"]["versions"].reverse()
+        outputs = []
+        for snapshot in (items, reordered):
+            with tempfile.TemporaryDirectory() as work:
+                tree = refresh.convert({"items": snapshot}, Path(work))
+                outputs.append({str(p.relative_to(tree)): p.read_bytes() for p in tree.rglob("*.json")})
+        self.assertEqual(outputs[0], outputs[1])
+        converted = json.loads(outputs[0]["example.io/widget_v1.json"])
+        self.assertEqual(converted["properties"]["modes"]["default"], ["z", "a"])
+
     def test_exports_hyphenated_kinds_and_versions(self):
         for kind, version, filename in (
             ("Task-Template", "v1", "task-template_v1.json"),

@@ -80,7 +80,7 @@ def expected_schemas(snapshot):
 def convert(snapshot, workdir):
     expected, clean = expected_schemas(snapshot)
     source = workdir / "crds.json"
-    source.write_text(json.dumps(clean))
+    source.write_text(json.dumps(clean, sort_keys=True))
     converted = workdir / "converted"
     converted.mkdir()
     env = {key: value for key, value in os.environ.items()
