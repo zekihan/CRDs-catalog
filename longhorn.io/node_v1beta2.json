@@ -119,7 +119,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "cpuPolicy": {
           "type": "string"
@@ -159,7 +162,10 @@
                   "additionalProperties": false
                 },
                 "nullable": true,
-                "type": "array"
+                "type": [
+                  "array",
+                  "null"
+                ]
               },
               "diskDriver": {
                 "type": "string"
@@ -273,7 +279,10 @@
                   "type": "integer"
                 },
                 "nullable": true,
-                "type": "object"
+                "type": [
+                  "object",
+                  "null"
+                ]
               },
               "scheduledReplica": {
                 "additionalProperties": {
@@ -281,7 +290,10 @@
                   "type": "integer"
                 },
                 "nullable": true,
-                "type": "object"
+                "type": [
+                  "object",
+                  "null"
+                ]
               },
               "storageAvailable": {
                 "format": "int64",
@@ -300,7 +312,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "region": {
           "type": "string"

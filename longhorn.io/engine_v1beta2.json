@@ -141,7 +141,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "cloneStatus": {
           "additionalProperties": {
@@ -169,7 +172,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "conditions": {
           "items": {
@@ -203,7 +209,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "currentImage": {
           "type": "string"
@@ -213,7 +222,10 @@
             "type": "string"
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "currentSize": {
           "format": "int64",
@@ -272,7 +284,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "rebuildConcurrentSyncLimit": {
           "description": "RebuildConcurrentSyncLimit controls the maximum number of file synchronization operations that can run\nconcurrently during a single replica rebuild.\nIt is determined by the global setting or the volume spec field with the same name.",
@@ -313,14 +328,20 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "replicaModeMap": {
           "additionalProperties": {
             "type": "string"
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "replicaTransitionTimeMap": {
           "additionalProperties": {
@@ -361,7 +382,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "salvageExecuted": {
           "type": "boolean"
@@ -381,7 +405,10 @@
                   "type": "boolean"
                 },
                 "nullable": true,
-                "type": "object"
+                "type": [
+                  "object",
+                  "null"
+                ]
               },
               "created": {
                 "type": "string"
@@ -391,7 +418,10 @@
                   "type": "string"
                 },
                 "nullable": true,
-                "type": "object"
+                "type": [
+                  "object",
+                  "null"
+                ]
               },
               "name": {
                 "type": "string"
@@ -413,7 +443,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "snapshotsError": {
           "type": "string"

@@ -61,7 +61,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "ownerID": {
           "description": "The node ID of the responsible controller to reconcile this SystemRestore.",

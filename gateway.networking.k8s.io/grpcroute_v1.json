@@ -185,7 +185,8 @@
                                 },
                                 "maxItems": 16,
                                 "type": "array",
-                                "x-kubernetes-list-type": "set"
+                                "x-kubernetes-list-type": "set",
+                                "uniqueItems": true
                               },
                               "set": {
                                 "description": "Set overwrites the request with the given header (name, value)\nbefore the action.\n\nInput:\n  GET /foo HTTP/1.1\n  my-header: foo\n\nConfig:\n  set:\n  - name: \"my-header\"\n    value: \"bar\"\n\nOutput:\n  GET /foo HTTP/1.1\n  my-header: bar",
@@ -368,7 +369,8 @@
                                 },
                                 "maxItems": 16,
                                 "type": "array",
-                                "x-kubernetes-list-type": "set"
+                                "x-kubernetes-list-type": "set",
+                                "uniqueItems": true
                               },
                               "set": {
                                 "description": "Set overwrites the request with the given header (name, value)\nbefore the action.\n\nInput:\n  GET /foo HTTP/1.1\n  my-header: foo\n\nConfig:\n  set:\n  - name: \"my-header\"\n    value: \"bar\"\n\nOutput:\n  GET /foo HTTP/1.1\n  my-header: bar",
@@ -611,7 +613,8 @@
                           },
                           "maxItems": 16,
                           "type": "array",
-                          "x-kubernetes-list-type": "set"
+                          "x-kubernetes-list-type": "set",
+                          "uniqueItems": true
                         },
                         "set": {
                           "description": "Set overwrites the request with the given header (name, value)\nbefore the action.\n\nInput:\n  GET /foo HTTP/1.1\n  my-header: foo\n\nConfig:\n  set:\n  - name: \"my-header\"\n    value: \"bar\"\n\nOutput:\n  GET /foo HTTP/1.1\n  my-header: bar",
@@ -794,7 +797,8 @@
                           },
                           "maxItems": 16,
                           "type": "array",
-                          "x-kubernetes-list-type": "set"
+                          "x-kubernetes-list-type": "set",
+                          "uniqueItems": true
                         },
                         "set": {
                           "description": "Set overwrites the request with the given header (name, value)\nbefore the action.\n\nInput:\n  GET /foo HTTP/1.1\n  my-header: foo\n\nConfig:\n  set:\n  - name: \"my-header\"\n    value: \"bar\"\n\nOutput:\n  GET /foo HTTP/1.1\n  my-header: bar",

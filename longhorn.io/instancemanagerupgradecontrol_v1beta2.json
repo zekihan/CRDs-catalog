@@ -71,7 +71,10 @@
           },
           "description": "Nodes holds the upgrade status for nodes participating in the current or\nmost recent upgrade cycle.",
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "ownerID": {
           "description": "OwnerID is the ID of the Longhorn manager pod that currently owns this CR.",

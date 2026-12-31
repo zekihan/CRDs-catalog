@@ -399,7 +399,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "currentEngineNodeID": {
           "description": "the node that the engine (target) is currently running on.",
@@ -466,7 +469,10 @@
                 "additionalProperties": false
               },
               "nullable": true,
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
             }
           },
           "type": "object",

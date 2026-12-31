@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import unittest
 from pathlib import Path
@@ -6,6 +7,11 @@ import jsonschema
 
 ROOT = Path(__file__).parents[2]
 META = jsonschema.Draft4Validator(jsonschema.Draft4Validator.META_SCHEMA)
+spec = importlib.util.spec_from_file_location(
+    "openapi2jsonschema", ROOT / "Utilities/openapi2jsonschema.py"
+)
+converter = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(converter)
 
 
 def catalog_files():
@@ -35,6 +41,25 @@ class CatalogTests(unittest.TestCase):
                 self.assertRegex(path.name, r"^[a-z][a-z0-9-]*_[a-z][a-z0-9-]*\.json$")
                 # Patterns use RE2 syntax such as \\pZ, which Python's format checker rejects.
                 META.validate(json.loads(path.read_text()))
+
+    def test_published_schemas_enforce_kubernetes_extensions(self):
+        def check(schema):
+            if schema.get("nullable") is True and "type" in schema:
+                self.assertIn("null", schema["type"])
+            if schema.get("x-kubernetes-list-type") == "set":
+                self.assertIs(schema.get("uniqueItems"), True)
+            if schema.get("x-kubernetes-int-or-string") is True:
+                types = schema.get("type") or [
+                    option.get("type") for option in schema.get("anyOf", [])
+                ]
+                self.assertIn("integer", types)
+                self.assertIn("string", types)
+            for child in converter.schema_children(schema):
+                check(child)
+
+        for path in catalog_files():
+            with self.subTest(path=str(path.relative_to(ROOT))):
+                check(json.loads(path.read_text()))
 
 
 if __name__ == "__main__":

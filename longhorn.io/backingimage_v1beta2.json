@@ -126,14 +126,20 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "diskLastRefAtMap": {
           "additionalProperties": {
             "type": "string"
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "ownerID": {
           "type": "string"
