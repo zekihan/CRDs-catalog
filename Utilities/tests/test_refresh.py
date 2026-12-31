@@ -341,6 +341,20 @@ class RefreshTests(unittest.TestCase):
             with self.subTest(message=message), self.assertRaisesRegex(RuntimeError, message):
                 refresh.expected_schemas({"items": items})
 
+    def test_rejects_invalid_converted_schema_before_publication(self):
+        schema = {"type": "object", "properties": {"count": {"type": "int"}}}
+        snapshot = {"items": [crd("example.io", "Widget", ["v1"], schema)]}
+        with tempfile.TemporaryDirectory() as work, self.assertRaisesRegex(
+                RuntimeError, "Invalid schema: example.io_widget_v1.json"):
+            refresh.convert(snapshot, Path(work))
+
+    def test_allows_re2_patterns_in_converted_schemas(self):
+        schema = {"type": "object", "properties": {"name": {"type": "string", "pattern": r"\pZ"}}}
+        snapshot = {"items": [crd("example.io", "Widget", ["v1"], schema)]}
+        with tempfile.TemporaryDirectory() as work:
+            tree = refresh.convert(snapshot, Path(work))
+            self.assertEqual(json.loads((tree / "example.io/widget_v1.json").read_text()), schema)
+
     def test_converts_explicitly_nullable_schema_types(self):
         literal = {"type": "string", "nullable": True}
         schema = {"type": "object", "required": ["labels"], "properties": {

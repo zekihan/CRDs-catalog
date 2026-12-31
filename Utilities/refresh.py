@@ -3,7 +3,7 @@
 
 Writes <group>/<kind>_<version>.json for each served CRD version and removes
 schema directories the cluster no longer has. Review with git diff, then commit.
-Requires kubectl and PyYAML.
+Requires PyYAML and jsonschema, plus kubectl unless using --input.
 """
 
 import argparse
@@ -16,9 +16,13 @@ import sys
 import tempfile
 from pathlib import Path
 
+import jsonschema
+
 ROOT = Path(__file__).resolve().parents[1]
 CONVERTER = ROOT / "Utilities/openapi2jsonschema.py"
 DNS1035_LABEL = re.compile(r"[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?")
+# Validate the structure without checking RE2 patterns against Python's regex syntax.
+META = jsonschema.Draft4Validator(jsonschema.Draft4Validator.META_SCHEMA)
 
 
 def schema_dirs(root):
@@ -92,7 +96,7 @@ def convert(snapshot, workdir):
     for filename in sorted(expected):
         path = converted / filename
         schema = json.loads(path.read_text())
-        if not isinstance(schema, dict) or not schema:
+        if not schema or not META.is_valid(schema):
             raise RuntimeError(f"Invalid schema: {filename}")
         group, remainder = filename.split("_", 1)
         destination = tree / group / remainder
