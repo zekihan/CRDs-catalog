@@ -36,7 +36,7 @@ def schema_children(data, *, skip_keywords=()):
                         yield schema
 
 
-def additional_properties(data, skip=False):
+def additional_properties(data, skip=False, *, root=True):
     "This recreates the behaviour of kubectl at https://github.com/kubernetes/kubernetes/blob/225b9119d6a8f03fcbe3cc3d590c261965d928d0/pkg/kubectl/validation/schema.go#L312"
     if isinstance(data, dict):
         preserve_unknown = data.get("x-kubernetes-preserve-unknown-fields") is True
@@ -44,13 +44,13 @@ def additional_properties(data, skip=False):
             if "additionalProperties" not in data:
                 data["additionalProperties"] = False
         metadata = None
-        if data.get("x-kubernetes-embedded-resource") is True:
-            # Kubernetes does not apply structural pruning inside embedded metadata.
+        if root or data.get("x-kubernetes-embedded-resource") is True:
+            # Root and embedded resources can constrain part of ObjectMeta.
             metadata = data.get("properties", {}).get("metadata")
         # Combinator branches only constrain fields declared in the structural schema.
         for schema in schema_children(data, skip_keywords=("allOf", "anyOf", "oneOf", "not")):
             if schema is not metadata:
-                additional_properties(schema)
+                additional_properties(schema, root=False)
     return data
 
 

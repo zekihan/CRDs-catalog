@@ -31,7 +31,10 @@
           "description": "The time to request run sync the remote backup target.",
           "format": "date-time",
           "nullable": true,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "type": "object",
@@ -77,13 +80,19 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "lastSyncedAt": {
           "description": "The last time that the controller synced with the remote backup target.",
           "format": "date-time",
           "nullable": true,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "ownerID": {
           "description": "The node ID on which the controller is responsible to reconcile this backup target CR.",

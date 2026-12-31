@@ -29,7 +29,10 @@
           },
           "description": "Labels are engine snapshot labels applied to every member (Snapshot\nspec.labels). They are not visible to Kubernetes label selectors.\nReserved recurring-job label keys are rejected at admission.",
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "members": {
           "description": "Members is the fixed member set, resolved from Volumes or VolumeSelector\nand stamped by the mutating webhook at admission. It may not be set by\nthe user.",
@@ -51,7 +54,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "volumeSelector": {
           "description": "VolumeSelector selects the member volumes by their labels. Exactly one of\nVolumes or VolumeSelector may be set at creation.",
@@ -106,7 +112,10 @@
             "type": "string"
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         }
       },
       "type": "object",
@@ -148,7 +157,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "creationTime": {
           "description": "CreationTime is the latest member creation time, set when the group\nbecomes Ready.",
@@ -190,7 +202,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "ownerID": {
           "description": "OwnerID is the ID of the node that owns this SnapshotGroup.",

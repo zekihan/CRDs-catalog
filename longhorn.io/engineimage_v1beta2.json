@@ -70,7 +70,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "controllerAPIMinVersion": {
           "type": "integer"
@@ -98,7 +101,10 @@
             "type": "boolean"
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "ownerID": {
           "type": "string"

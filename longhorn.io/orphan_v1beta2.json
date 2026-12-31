@@ -77,7 +77,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "ownerID": {
           "type": "string"

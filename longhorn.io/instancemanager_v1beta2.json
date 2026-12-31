@@ -102,7 +102,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "conditions": {
           "items": {
@@ -136,7 +139,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "currentState": {
           "type": "string"
@@ -194,7 +200,10 @@
                       "type": "boolean"
                     },
                     "nullable": true,
-                    "type": "object"
+                    "type": [
+                      "object",
+                      "null"
+                    ]
                   },
                   "endpoint": {
                     "type": "string"
@@ -280,7 +289,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "instanceEngines": {
           "additionalProperties": {
@@ -307,7 +319,10 @@
                       "type": "boolean"
                     },
                     "nullable": true,
-                    "type": "object"
+                    "type": [
+                      "object",
+                      "null"
+                    ]
                   },
                   "endpoint": {
                     "type": "string"
@@ -393,7 +408,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "instanceReplicas": {
           "additionalProperties": {
@@ -420,7 +438,10 @@
                       "type": "boolean"
                     },
                     "nullable": true,
-                    "type": "object"
+                    "type": [
+                      "object",
+                      "null"
+                    ]
                   },
                   "endpoint": {
                     "type": "string"
@@ -506,7 +527,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "instanceShardGroups": {
           "additionalProperties": {
@@ -533,7 +557,10 @@
                       "type": "boolean"
                     },
                     "nullable": true,
-                    "type": "object"
+                    "type": [
+                      "object",
+                      "null"
+                    ]
                   },
                   "endpoint": {
                     "type": "string"
@@ -619,7 +646,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "instanceShards": {
           "additionalProperties": {
@@ -646,7 +676,10 @@
                       "type": "boolean"
                     },
                     "nullable": true,
-                    "type": "object"
+                    "type": [
+                      "object",
+                      "null"
+                    ]
                   },
                   "endpoint": {
                     "type": "string"
@@ -732,7 +765,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "ip": {
           "type": "string"

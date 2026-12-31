@@ -97,7 +97,10 @@
                   "additionalProperties": false
                 },
                 "nullable": true,
-                "type": "array"
+                "type": [
+                  "array",
+                  "null"
+                ]
               },
               "generation": {
                 "description": "A sequence number representing a specific generation of the desired state.\nPopulated by the system. Read-only.",

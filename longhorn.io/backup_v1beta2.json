@@ -48,7 +48,10 @@
           "description": "The time to request run sync the remote backup.",
           "format": "date-time",
           "nullable": true,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "type": "object",
@@ -79,13 +82,19 @@
           },
           "description": "The labels of snapshot backup.",
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "lastSyncedAt": {
           "description": "The last time that the backup was synced with the remote backup target.",
           "format": "date-time",
           "nullable": true,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "messages": {
           "additionalProperties": {
@@ -93,7 +102,10 @@
           },
           "description": "The error messages when calling longhorn engine on listing or inspecting backups.",
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "newlyUploadDataSize": {
           "description": "Size in bytes of newly uploaded data",

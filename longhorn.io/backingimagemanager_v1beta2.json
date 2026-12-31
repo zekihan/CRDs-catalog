@@ -90,7 +90,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "currentState": {
           "type": "string"

@@ -3,7 +3,7 @@
 
 Writes <group>/<kind>_<version>.json for each served CRD version and removes
 schema directories the cluster no longer has. Review with git diff, then commit.
-Requires kubectl and PyYAML.
+Requires PyYAML and jsonschema, plus kubectl unless using --input.
 """
 
 import argparse
@@ -16,9 +16,13 @@ import sys
 import tempfile
 from pathlib import Path
 
+import jsonschema
+
 ROOT = Path(__file__).resolve().parents[1]
 CONVERTER = ROOT / "Utilities/openapi2jsonschema.py"
 DNS1035_LABEL = re.compile(r"[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?")
+# Validate the structure without checking RE2 patterns against Python's regex syntax.
+META = jsonschema.Draft4Validator(jsonschema.Draft4Validator.META_SCHEMA)
 
 
 def schema_dirs(root):
@@ -28,17 +32,28 @@ def schema_dirs(root):
 
 
 def expected_schemas(snapshot):
+    metadata = snapshot.get("metadata") or {}
+    if metadata.get("continue") or metadata.get("remainingItemCount"):
+        raise RuntimeError("Incomplete CRD list. Supply a snapshot containing all pages.")
     items = snapshot.get("items", [])
     if not items:
         raise RuntimeError("Cluster returned no CRDs; refusing an empty export.")
     expected, clean = set(), []
     for item in items:
         spec = item["spec"]
-        versions = [version for version in spec["versions"]
-                    if version.get("served") is not False]
+        group, kind = spec["group"], spec["names"]["kind"]
+        declared = spec.get("versions")
+        if not isinstance(declared, list) or not declared:
+            raise RuntimeError(f"Missing CRD versions: {group}/{kind}")
+        versions = []
+        for version in declared:
+            served = version.get("served", True)
+            if served is True:
+                versions.append(version)
+            elif served is not False:
+                raise RuntimeError(f"Invalid served flag: {group}/{kind}/{version['name']}")
         if not versions:
             continue
-        group, kind = spec["group"], spec["names"]["kind"]
         if (not re.fullmatch(r"[a-z0-9.-]+", group) or "." not in group
                 or group in (".", "..")):
             raise RuntimeError(f"Unsafe group: {group}")
@@ -65,7 +80,7 @@ def expected_schemas(snapshot):
 def convert(snapshot, workdir):
     expected, clean = expected_schemas(snapshot)
     source = workdir / "crds.json"
-    source.write_text(json.dumps(clean))
+    source.write_text(json.dumps(clean, sort_keys=True))
     converted = workdir / "converted"
     converted.mkdir()
     env = {key: value for key, value in os.environ.items()
@@ -81,7 +96,7 @@ def convert(snapshot, workdir):
     for filename in sorted(expected):
         path = converted / filename
         schema = json.loads(path.read_text())
-        if not isinstance(schema, dict) or not schema:
+        if not schema or not META.is_valid(schema):
             raise RuntimeError(f"Invalid schema: {filename}")
         group, remainder = filename.split("_", 1)
         destination = tree / group / remainder
@@ -120,19 +135,22 @@ def publish(tree, root):
         undo = []
         cleanup = False
         try:
+            # A rename can take effect before Python delivers an interrupt.
             for directory in sorted(existing):
                 backup = originals / directory.name
-                directory.rename(backup)
                 undo.append((backup, directory))
+                directory.rename(backup)
             for directory in replacements:
                 replacement = staged / directory.name
                 destination = root / directory.name
-                replacement.rename(destination)
                 undo.append((destination, replacement))
+                replacement.rename(destination)
         except BaseException as error:
             failures = []
             for source, destination in reversed(undo):
                 try:
+                    if not source.exists() and destination.is_dir():
+                        continue
                     source.rename(destination)
                 except OSError as failure:
                     failures.append(str(failure))
@@ -166,8 +184,9 @@ def main():
                                              stdout=subprocess.PIPE).stdout)
     with tempfile.TemporaryDirectory(prefix="crds-catalog-") as directory:
         tree = convert(snapshot, Path(directory))
+        count = sum(1 for _ in tree.glob("*/*.json"))
         publish(tree, ROOT)
-    print(f"Wrote {sum(1 for _ in ROOT.glob('*.*/*.json'))} schemas; review with git diff.")
+    print(f"Wrote {count} schemas; review with git diff.")
 
 
 if __name__ == "__main__":

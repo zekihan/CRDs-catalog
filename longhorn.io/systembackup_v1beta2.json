@@ -18,7 +18,10 @@
         "volumeBackupPolicy": {
           "description": "The create volume backup policy\nCan be \"if-not-present\", \"always\" or \"disabled\"",
           "nullable": true,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "type": "object",
@@ -59,7 +62,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "createdAt": {
           "description": "The system backup creation time.",
@@ -69,13 +75,19 @@
         "gitCommit": {
           "description": "The saved Longhorn manager git commit.",
           "nullable": true,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "lastSyncedAt": {
           "description": "The last time that the system backup was synced into the cluster.",
           "format": "date-time",
           "nullable": true,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "managerImage": {
           "description": "The saved manager image.",
@@ -92,7 +104,10 @@
         "version": {
           "description": "The saved Longhorn version.",
           "nullable": true,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "type": "object",

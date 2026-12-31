@@ -25,7 +25,10 @@
           },
           "description": "The labels of snapshot",
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "volume": {
           "description": "the volume that this snapshot belongs to.\nThis field is immutable after creation.",
@@ -53,7 +56,10 @@
             "type": "boolean"
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "creationTime": {
           "type": "string"
@@ -66,7 +72,10 @@
             "type": "string"
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "markRemoved": {
           "type": "boolean"

@@ -75,7 +75,10 @@
             "additionalProperties": false
           },
           "nullable": true,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "engines": {
           "additionalProperties": {
@@ -98,7 +101,10 @@
           },
           "description": "Engines records the relocation plan for each engine managed by the source\ninstance manager. The map key is the volume name.",
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "errorMsg": {
           "description": "ErrorMsg records the terminal error encountered during the upgrade, if any.",
@@ -133,7 +139,10 @@
           },
           "description": "PlannedDetachedReplicas records the replicas that should be temporarily\ndetached from engines during the instance manager upgrade. The map key is\nthe volume name.",
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "startedAt": {
           "description": "StartedAt records when the timed or active portion of the upgrade began.",

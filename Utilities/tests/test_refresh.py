@@ -53,6 +53,39 @@ class RefreshTests(unittest.TestCase):
             with self.assertRaises(jsonschema.ValidationError):
                 jsonschema.validate({"spec": {"unknown": True}}, converted)
 
+    def test_counts_only_published_schemas(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            settings = root / ".vscode/settings.json"
+            settings.parent.mkdir()
+            settings.write_text("{}")
+            source = root / "input.json"
+            source.write_text(json.dumps({"items": [crd("example.io", "Widget", ["v1", "v2"])]}))
+            with patch.object(refresh, "ROOT", root), \
+                    patch.object(sys, "argv", ["refresh.py", "--input", str(source)]), \
+                    patch("builtins.print") as output:
+                refresh.main()
+            output.assert_called_once_with("Wrote 2 schemas; review with git diff.")
+            self.assertEqual(settings.read_text(), "{}")
+
+    def test_equivalent_snapshots_produce_identical_files(self):
+        schema = {"type": "object", "properties": {
+            "size": {"type": "integer", "minimum": 1},
+            "modes": {"type": "array", "items": {"type": "string"}, "default": ["z", "a"]},
+        }}
+        items = [crd("example.io", "Widget", ["v2", "v1"], schema),
+                 crd("other.io", "Widget", ["v1"])]
+        reordered = json.loads(json.dumps(items[::-1], sort_keys=True))
+        reordered[1]["spec"]["versions"].reverse()
+        outputs = []
+        for snapshot in (items, reordered):
+            with tempfile.TemporaryDirectory() as work:
+                tree = refresh.convert({"items": snapshot}, Path(work))
+                outputs.append({str(p.relative_to(tree)): p.read_bytes() for p in tree.rglob("*.json")})
+        self.assertEqual(outputs[0], outputs[1])
+        converted = json.loads(outputs[0]["example.io/widget_v1.json"])
+        self.assertEqual(converted["properties"]["modes"]["default"], ["z", "a"])
+
     def test_exports_hyphenated_kinds_and_versions(self):
         for kind, version, filename in (
             ("Task-Template", "v1", "task-template_v1.json"),
@@ -63,6 +96,24 @@ class RefreshTests(unittest.TestCase):
                 tree = refresh.convert(snapshot, Path(work))
                 schema = json.loads((tree / "example.io" / filename).read_text())
                 jsonschema.Draft4Validator.check_schema(schema)
+
+    def test_root_metadata_constraints_allow_standard_fields(self):
+        metadata = {"type": "object", "properties": {
+            "name": {"type": "string", "pattern": "^sample-"},
+        }}
+        schema = {"type": "object", "properties": {
+            "metadata": metadata,
+            "spec": {"type": "object", "properties": {"metadata": metadata}},
+        }}
+        snapshot = {"items": [crd("example.io", "Widget", ["v1"], schema)]}
+        with tempfile.TemporaryDirectory() as work:
+            tree = refresh.convert(snapshot, Path(work))
+            converted = json.loads((tree / "example.io/widget_v1.json").read_text())
+        validator = jsonschema.Draft4Validator(converted)
+        fields = {"name": "sample-widget", "namespace": "default", "labels": {"tier": "test"}}
+        validator.validate({"metadata": fields})
+        self.assertFalse(validator.is_valid({"metadata": {**fields, "name": "other"}}))
+        self.assertFalse(validator.is_valid({"spec": {"metadata": fields}}))
 
     def test_preserves_implicit_fields_of_embedded_resources(self):
         schema = {"type": "object", "properties": {
@@ -218,6 +269,11 @@ class RefreshTests(unittest.TestCase):
     def test_switch_failure_restores_existing_catalog(self):
         self.assert_publish_preserves_existing_catalog("switch")
 
+    def test_interrupt_after_rename_restores_existing_catalog(self):
+        for move in ("backup", "replacement"):
+            with self.subTest(move=move):
+                self.assert_publish_preserves_existing_catalog(move)
+
     def assert_publish_preserves_existing_catalog(self, failure):
         with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as work:
             root = Path(directory)
@@ -236,7 +292,12 @@ class RefreshTests(unittest.TestCase):
                 crd("new.example", "Widget", ["v1"]),
             ]}, Path(work))
             copytree, rename = shutil.copytree, Path.rename
-            error = OSError(errno.ENOSPC, f"injected {failure} failure")
+            interrupt_at = {
+                "backup": root / ".crds-refresh/originals/current.example",
+                "replacement": root / "new.example",
+            }.get(failure)
+            error = (KeyboardInterrupt() if interrupt_at else
+                     OSError(errno.ENOSPC, f"injected {failure} failure"))
 
             def copy_group(source, destination):
                 copytree(source, destination)
@@ -249,15 +310,19 @@ class RefreshTests(unittest.TestCase):
                                      (tree / "current.example/widget_v1.json").read_bytes())
                     with self.assertRaisesRegex(RuntimeError, "Refresh workspace already exists"):
                         refresh.publish(tree, root)
+                    if failure == "switch":
+                        raise error
+                moved = rename(source, destination)
+                if destination == interrupt_at:
                     raise error
-                return rename(source, destination)
+                return moved
 
             if failure == "staging":
                 inject_failure = patch.object(shutil, "copytree", side_effect=copy_group)
             else:
                 inject_failure = patch.object(Path, "rename", autospec=True,
                                               side_effect=switch_group)
-            with inject_failure, self.assertRaises(OSError) as raised:
+            with inject_failure, self.assertRaises(type(error)) as raised:
                 refresh.publish(tree, root)
             self.assertIs(raised.exception, error)
             self.assertEqual({str(path.relative_to(root)): path.read_bytes()
@@ -291,6 +356,29 @@ class RefreshTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "No served CRD versions"):
             refresh.expected_schemas({"items": [item]})
 
+    def test_rejects_incomplete_crd_lists(self):
+        items = [crd("example.io", "Widget", ["v1"])]
+        for metadata in ({"continue": "next-page"}, {"remainingItemCount": 1}):
+            with self.subTest(metadata=metadata), self.assertRaisesRegex(
+                    RuntimeError, "Incomplete CRD list"):
+                refresh.expected_schemas({"items": items, "metadata": metadata})
+        expected, _ = refresh.expected_schemas({
+            "items": items, "metadata": {"continue": "", "remainingItemCount": 0},
+        })
+        self.assertEqual(expected, {"example.io_widget_v1.json"})
+
+    def test_rejects_invalid_versions_even_with_other_served_crds(self):
+        valid = crd("example.io", "Widget", ["v1"])
+        missing = crd("example.io", "Tool", [])
+        with self.subTest(versions=[]), self.assertRaisesRegex(RuntimeError, "Missing CRD versions"):
+            refresh.expected_schemas({"items": [valid, missing]})
+        for served in ("false", None):
+            invalid = crd("example.io", "Tool", ["v1"])
+            invalid["spec"]["versions"][0]["served"] = served
+            with self.subTest(served=served), self.assertRaisesRegex(
+                    RuntimeError, "Invalid served flag"):
+                refresh.expected_schemas({"items": [valid, invalid]})
+
     def test_rejects_missing_schema_and_duplicate_output_names(self):
         missing = crd("example.io", "Widget", ["v1"])
         del missing["spec"]["versions"][0]["schema"]
@@ -303,6 +391,20 @@ class RefreshTests(unittest.TestCase):
         for items, message in cases:
             with self.subTest(message=message), self.assertRaisesRegex(RuntimeError, message):
                 refresh.expected_schemas({"items": items})
+
+    def test_rejects_invalid_converted_schema_before_publication(self):
+        schema = {"type": "object", "properties": {"count": {"type": "int"}}}
+        snapshot = {"items": [crd("example.io", "Widget", ["v1"], schema)]}
+        with tempfile.TemporaryDirectory() as work, self.assertRaisesRegex(
+                RuntimeError, "Invalid schema: example.io_widget_v1.json"):
+            refresh.convert(snapshot, Path(work))
+
+    def test_allows_re2_patterns_in_converted_schemas(self):
+        schema = {"type": "object", "properties": {"name": {"type": "string", "pattern": r"\pZ"}}}
+        snapshot = {"items": [crd("example.io", "Widget", ["v1"], schema)]}
+        with tempfile.TemporaryDirectory() as work:
+            tree = refresh.convert(snapshot, Path(work))
+            self.assertEqual(json.loads((tree / "example.io/widget_v1.json").read_text()), schema)
 
     def test_converts_explicitly_nullable_schema_types(self):
         literal = {"type": "string", "nullable": True}

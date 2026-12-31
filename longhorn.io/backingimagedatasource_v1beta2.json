@@ -79,7 +79,10 @@
             "type": "string"
           },
           "nullable": true,
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "size": {
           "format": "int64",

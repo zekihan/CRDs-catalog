@@ -22,7 +22,10 @@
         "issueURL": {
           "description": "The issue URL",
           "nullable": true,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "nodeID": {
           "description": "The preferred responsible controller node ID.",
