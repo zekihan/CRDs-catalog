@@ -53,6 +53,21 @@ class RefreshTests(unittest.TestCase):
             with self.assertRaises(jsonschema.ValidationError):
                 jsonschema.validate({"spec": {"unknown": True}}, converted)
 
+    def test_counts_only_published_schemas(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            settings = root / ".vscode/settings.json"
+            settings.parent.mkdir()
+            settings.write_text("{}")
+            source = root / "input.json"
+            source.write_text(json.dumps({"items": [crd("example.io", "Widget", ["v1", "v2"])]}))
+            with patch.object(refresh, "ROOT", root), \
+                    patch.object(sys, "argv", ["refresh.py", "--input", str(source)]), \
+                    patch("builtins.print") as output:
+                refresh.main()
+            output.assert_called_once_with("Wrote 2 schemas; review with git diff.")
+            self.assertEqual(settings.read_text(), "{}")
+
     def test_equivalent_snapshots_produce_identical_files(self):
         schema = {"type": "object", "properties": {
             "size": {"type": "integer", "minimum": 1},

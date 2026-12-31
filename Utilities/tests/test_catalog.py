@@ -4,9 +4,12 @@ from pathlib import Path
 
 import jsonschema
 
-
 ROOT = Path(__file__).parents[2]
 META = jsonschema.Draft4Validator(jsonschema.Draft4Validator.META_SCHEMA)
+
+
+def catalog_files():
+    return sorted(ROOT.glob("[!.]*.*/*.json"))
 
 
 class CatalogTests(unittest.TestCase):
@@ -20,12 +23,11 @@ class CatalogTests(unittest.TestCase):
             "postgres-operator.crunchydata.com", "snapshot.storage.k8s.io", "traefik.io",
             "trust.cert-manager.io", "upgrade.cattle.io",
         }
-        actual = {path.name for path in ROOT.iterdir() if path.is_dir()
-                  and any(path.glob("*.json"))}
+        actual = {path.parent.name for path in catalog_files()}
         self.assertFalse(expected - actual, f"Missing catalog groups: {sorted(expected - actual)}")
 
     def test_every_schema_is_valid_and_named_for_kubeconform(self):
-        files = sorted(ROOT.glob("*.*/*.json"))
+        files = catalog_files()
         self.assertTrue(files, "catalog has no schemas")
         for path in files:
             with self.subTest(path=str(path.relative_to(ROOT))):

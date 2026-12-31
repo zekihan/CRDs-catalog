@@ -184,8 +184,9 @@ def main():
                                              stdout=subprocess.PIPE).stdout)
     with tempfile.TemporaryDirectory(prefix="crds-catalog-") as directory:
         tree = convert(snapshot, Path(directory))
+        count = sum(1 for _ in tree.glob("*/*.json"))
         publish(tree, ROOT)
-    print(f"Wrote {sum(1 for _ in ROOT.glob('*.*/*.json'))} schemas; review with git diff.")
+    print(f"Wrote {count} schemas; review with git diff.")
 
 
 if __name__ == "__main__":
