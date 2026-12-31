@@ -64,6 +64,24 @@ class RefreshTests(unittest.TestCase):
                 schema = json.loads((tree / "example.io" / filename).read_text())
                 jsonschema.Draft4Validator.check_schema(schema)
 
+    def test_root_metadata_constraints_allow_standard_fields(self):
+        metadata = {"type": "object", "properties": {
+            "name": {"type": "string", "pattern": "^sample-"},
+        }}
+        schema = {"type": "object", "properties": {
+            "metadata": metadata,
+            "spec": {"type": "object", "properties": {"metadata": metadata}},
+        }}
+        snapshot = {"items": [crd("example.io", "Widget", ["v1"], schema)]}
+        with tempfile.TemporaryDirectory() as work:
+            tree = refresh.convert(snapshot, Path(work))
+            converted = json.loads((tree / "example.io/widget_v1.json").read_text())
+        validator = jsonschema.Draft4Validator(converted)
+        fields = {"name": "sample-widget", "namespace": "default", "labels": {"tier": "test"}}
+        validator.validate({"metadata": fields})
+        self.assertFalse(validator.is_valid({"metadata": {**fields, "name": "other"}}))
+        self.assertFalse(validator.is_valid({"spec": {"metadata": fields}}))
+
     def test_preserves_implicit_fields_of_embedded_resources(self):
         schema = {"type": "object", "properties": {
             "templates": {"type": "array", "items": {
